@@ -32,7 +32,6 @@ public class VehicleController(IVehicleQueries vehicleQueries, ISender sender) :
         );
     }
 
-    // 3. Створення авто через Either.Match (без try/catch)
     [HttpPost]
     public async Task<ActionResult<VehicleResponse>> CreateVehicle(
         [FromBody] CreateVehicleDto dto, 
