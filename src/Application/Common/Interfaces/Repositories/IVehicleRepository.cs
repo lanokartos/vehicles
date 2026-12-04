@@ -11,4 +11,5 @@ public interface IVehicleRepository
     Task Delete(Vehicle vehicle, CancellationToken cancellationToken = default);
     Task<Option<Vehicle>> GetById(VehicleId id, CancellationToken cancellationToken);
     Task<Option<Vehicle>> GetByName(string name, CancellationToken cancellationToken);
+    Task<IDbTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }
