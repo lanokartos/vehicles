@@ -12,7 +12,7 @@ public record CreateVehicleCommand : IRequest<Either<VehicleException, Vehicle>>
     public required decimal PricePerDay { get; init; }
     public required Guid UserId { get; init; }
     public bool IsActive { get; init; } = true;
-    public string Description { get; init; }
+    public string Description { get; init; } = string.Empty;
 }
 
 public class CreateVehicleCommandHandler(IVehicleRepository vehicleRepository) :
@@ -23,20 +23,34 @@ public class CreateVehicleCommandHandler(IVehicleRepository vehicleRepository) :
         CancellationToken cancellationToken)
     {
         var existingVehicle = await vehicleRepository.GetByName(request.Name, cancellationToken);
+
+        return await existingVehicle.MatchAsync(
+            v => Task.FromResult<Either<VehicleException, Vehicle>>(
+                new VehicleAlreadyExistsException(v.Name)),
+            () => CreateEntity(request, cancellationToken));
+    }
+
+    private async Task<Either<VehicleException, Vehicle>> CreateEntity(
+        CreateVehicleCommand vehicle, 
+        CancellationToken cancellationToken)
+    {
+        var id = VehicleId.New();
         
-        if (existingVehicle.IsSome)
+        try
         {
-            return new VehicleAlreadyExistsException(request.Name);
+            var newVehicle = Vehicle.Create(
+                id,
+                vehicle.Name,
+                vehicle.PricePerDay,
+                vehicle.UserId,
+                vehicle.IsActive,
+                vehicle.Description);
+
+            return await vehicleRepository.AddAsync(newVehicle, cancellationToken);
         }
-
-        var vehicle = Vehicle.Create(
-            VehicleId.New(),
-            request.Name,
-            request.PricePerDay,
-            request.UserId,
-            request.IsActive,
-            request.Description);
-
-        return await vehicleRepository.AddAsync(vehicle, cancellationToken);
+        catch (Exception ex)
+        {
+            return new VehicleUnhandledException(id, ex);
+        }
     }
 }

@@ -19,16 +19,26 @@ public class DeleteVehicleCommandHandler(IVehicleRepository vehicleRepository)
         CancellationToken cancellationToken)
     {
         var vehicleId = new VehicleId(request.Id);
-        var vehicleOption = await vehicleRepository.GetById(vehicleId, cancellationToken);
+        var existingVehicle = await vehicleRepository.GetById(vehicleId, cancellationToken);
 
-        if (vehicleOption.IsNone)
+        return await existingVehicle.MatchAsync(
+            v => DeleteEntity(v, cancellationToken),
+            () => Task.FromResult<Either<VehicleException, Vehicle>>(
+                new VehicleNotFoundException(vehicleId)));
+    }
+    
+    private async Task<Either<VehicleException, Vehicle>> DeleteEntity(
+        Vehicle vehicle, 
+        CancellationToken cancellationToken)
+    {
+        try
         {
-            return new VehicleNotFoundException(request.Id);
+            await vehicleRepository.Delete(vehicle, cancellationToken);
+            return vehicle;
         }
-
-        var vehicle = (Vehicle)vehicleOption;
-        await vehicleRepository.Delete(vehicle, cancellationToken);
-
-        return vehicle;
+        catch(Exception ex)
+        {
+            return new VehicleUnhandledException(vehicle.Id, ex);
+        }
     }
 }

@@ -5,7 +5,7 @@ namespace Application.Vehicles.Exceptions;
 public abstract class VehicleException(string message, Exception? innerException = null) 
     : Exception(message, innerException);
 
-public class VehicleNotFoundException(Guid id) 
+public class VehicleNotFoundException(VehicleId id) 
     : VehicleException($"Vehicle with id '{id}' was not found");
 
 public class VehicleAlreadyExistsException(string name) 

@@ -12,7 +12,7 @@ public record UpdateVehicleCommand : IRequest<Either<VehicleException, Vehicle>>
     public required string Name { get; init; }
     public required decimal PricePerDay { get; init; }
     public bool IsActive { get; init; } = true;
-    public string Description { get; init; }
+    public string Description { get; init; } = string.Empty;
 }
 
 public class UpdateVehicleCommandHandler(IVehicleRepository vehicleRepository)
@@ -22,31 +22,49 @@ public class UpdateVehicleCommandHandler(IVehicleRepository vehicleRepository)
         UpdateVehicleCommand request, 
         CancellationToken cancellationToken)
     {
-        var vehicleId = new VehicleId(request.Id);
+        var vehicleToUpdateId = new VehicleId(request.Id);
 
-        var vehicleOption = await vehicleRepository.GetById(vehicleId, cancellationToken);
-        
-        if (vehicleOption.IsNone)
+        var existingVehicle = await vehicleRepository.GetById(vehicleToUpdateId, cancellationToken);
+
+        return await existingVehicle.MatchAsync(
+            v => CheckDuplicates(v, request, cancellationToken),
+            () => Task.FromResult<Either<VehicleException, Vehicle>>(
+                new VehicleNotFoundException(vehicleToUpdateId)));
+    }
+    
+    private async Task<Either<VehicleException, Vehicle>> CheckDuplicates(
+        Vehicle vehicle,
+        UpdateVehicleCommand request,
+        CancellationToken cancellationToken)
+    {
+        var duplicateVehicle = await vehicleRepository.GetByName(request.Name, cancellationToken);
+
+        return await duplicateVehicle.MatchAsync(
+            duplicate => duplicate.Id != vehicle.Id
+                ? Task.FromResult<Either<VehicleException, Vehicle>>(
+                    new VehicleAlreadyExistsException(request.Name))
+                : UpdateEntity(vehicle, request, cancellationToken),
+            () => UpdateEntity(vehicle, request, cancellationToken));
+    }
+
+    private async Task<Either<VehicleException, Vehicle>> UpdateEntity(
+        Vehicle vehicle,
+        UpdateVehicleCommand updateVehicle,
+        CancellationToken cancellationToken)
+    {
+        try
         {
-            return new VehicleNotFoundException(request.Id);
+            vehicle.UpdateDetails(
+                updateVehicle.Name,
+                updateVehicle.PricePerDay,
+                updateVehicle.IsActive,
+                updateVehicle.Description);
+
+            return await vehicleRepository.Update(vehicle, cancellationToken);
         }
-
-        var vehicle = (Vehicle)vehicleOption;
-
-        var duplicateOption = await vehicleRepository.GetByName(request.Name, cancellationToken);
-        
-        if (duplicateOption.IsSome)
+        catch (Exception ex)
         {
-            var duplicate = (Vehicle)duplicateOption;
-            if (duplicate.Id != vehicleId)
-            {
-                return new VehicleAlreadyExistsException(request.Name);
-            }
+            return new VehicleUnhandledException(vehicle.Id, ex);
         }
-
-        vehicle.UpdateDetails(request.Name, request.PricePerDay, request.IsActive, request.Description);
-        await vehicleRepository.Update(vehicle, cancellationToken);
-
-        return vehicle;
     }
 }
