@@ -12,6 +12,7 @@ public record CreateVehicleCommand : IRequest<Either<VehicleException, Vehicle>>
     public required decimal PricePerDay { get; init; }
     public required Guid UserId { get; init; }
     public bool IsActive { get; init; } = true;
+    public string Description { get; init; }
 }
 
 public class CreateVehicleCommandHandler(IVehicleRepository vehicleRepository) :
@@ -33,7 +34,8 @@ public class CreateVehicleCommandHandler(IVehicleRepository vehicleRepository) :
             request.Name,
             request.PricePerDay,
             request.UserId,
-            request.IsActive);
+            request.IsActive,
+            request.Description);
 
         return await vehicleRepository.AddAsync(vehicle, cancellationToken);
     }

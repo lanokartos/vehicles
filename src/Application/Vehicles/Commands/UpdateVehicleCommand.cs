@@ -12,6 +12,7 @@ public record UpdateVehicleCommand : IRequest<Either<VehicleException, Vehicle>>
     public required string Name { get; init; }
     public required decimal PricePerDay { get; init; }
     public bool IsActive { get; init; } = true;
+    public string Description { get; init; }
 }
 
 public class UpdateVehicleCommandHandler(IVehicleRepository vehicleRepository)
@@ -43,7 +44,7 @@ public class UpdateVehicleCommandHandler(IVehicleRepository vehicleRepository)
             }
         }
 
-        vehicle.UpdateDetails(request.Name, request.PricePerDay, request.IsActive);
+        vehicle.UpdateDetails(request.Name, request.PricePerDay, request.IsActive, request.Description);
         await vehicleRepository.Update(vehicle, cancellationToken);
 
         return vehicle;
