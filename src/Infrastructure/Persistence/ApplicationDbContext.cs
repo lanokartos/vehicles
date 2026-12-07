@@ -8,6 +8,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : DbContext(options)
 {
     public DbSet<Vehicle> Vehicles { get; init; }
+    public DbSet<Category> Categories { get; init; }
+    public DbSet<VehicleCategory> VehicleCategories { get; init; }
+    public DbSet<VehicleImage> VehicleImages { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
